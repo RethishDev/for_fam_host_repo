@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sasreya Foods — Admin</title>
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --primary-dark: #25a25a;
+            --accent: #e74c3c;
+            --bg: #f4f6f8;
+            --card: #ffffff;
+            --dark: #2c3e50;
+            --muted: #64748b;
+            --border: #e5e7eb;
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--dark);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- PIN Lock Screen --- */
+        .pin-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+            z-index: 5000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .pin-card {
+            background: var(--card);
+            width: 100%;
+            max-width: 360px;
+            border-radius: 18px;
+            padding: 28px 22px;
+            text-align: center;
+            box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+        }
+        .pin-logo {
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+            background: #eafaf1;
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 12px;
+            border: 2px solid var(--primary);
+        }
+        .pin-card h2 { margin: 0 0 4px; font-size: 1.35em; }
+        .pin-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.88em; }
+        .pin-input {
+            width: 100%;
+            padding: 14px;
+            font-size: 1.3em;
+            text-align: center;
+            letter-spacing: 8px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+            margin-bottom: 14px;
+            font-weight: 700;
+        }
+        .pin-input:focus { border-color: var(--primary); }
+        .pin-btn {
+            width: 100%;
+            padding: 13px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 1em;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pin-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .pin-error { color: var(--accent); font-size: 0.85em; margin-top: 10px; min-height: 20px; font-weight: 600; }
+
+        /* --- Sticky Top Bar --- */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .topbar-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 12px 14px 8px;
+        }
+        .topbar-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .brand-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .brand-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 900;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .brand-title h1 {
+            margin: 0;
+            font-size: 1.05em;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .top-btn {
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            color: var(--dark);
+            padding: 7px 11px;
+            border-radius: 8px;
+            font-size: 0.82em;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .top-btn:hover { border-color: var(--primary); color: var(--primary-dark); }
+        .top-btn.store-link { background: var(--dark); color: #fff; border-color: var(--dark); }
+
+        /* --- 3-Tab Navigation --- */
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .tab-btn {
+            border: none;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 9px 6px;
+            border-radius: 9px;
+            font-size: 0.86em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+        .tab-btn.active { background: var(--primary); color: #fff; }
+
+        /* --- Main Layout --- */
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 14px;
+        }
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* --- KPI Cards --- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        @media (min-width: 720px) {
+            .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+        .kpi-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border-top: 3px solid var(--primary);
+        }
+        .kpi-card.accent { border-top-color: var(--accent); }
+        .kpi-card.blue { border-top-color: #3498db; }
+        .kpi-card.gold { border-top-color: #f39c12; }
+        .kpi-label { font-size: 0.72em; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: 0.4px; }
+        .kpi-value { font-size: 1.35em; font-weight: 800; margin: 5px 0 2px; color: var(--dark); }
+        .kpi-sub { font-size: 0.76em; color: var(--muted); }
+
+        /* --- Charts --- */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        @media (min-width: 768px) {
+            .charts-grid { grid-template-columns: 1fr 1fr; }
+        }
+        .panel {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            margin-bottom: 12px;
+        }
+        .panel h3 { margin: 0 0 12px; font-size: 0.98em; color: var(--dark); display: flex; align-items: center; justify-content: space-between; }
+        .bar-row { margin-bottom: 10px; }
+        .bar-row:last-child { margin-bottom: 0; }
+        .bar-meta { display: flex; justify-content: space-between; font-size: 0.84em; margin-bottom: 4px; gap: 8px; }
+        .bar-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .bar-count { font-weight: 700; color: var(--muted); flex-shrink: 0; }
+        .bar-track { height: 9px; background: #eef2f6; border-radius: 99px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 99px; background: var(--primary); transition: width 0.35s ease; }
+
+        /* --- Filter / Search Toolbar --- */
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .toolbar input, .toolbar select {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.92em;
+            background: var(--card);
+            outline: none;
+            font-family: inherit;
+        }
+        .toolbar input { flex: 1; min-width: 160px; }
+        .toolbar select { min-width: 130px; }
+        .toolbar input:focus, .toolbar select:focus { border-color: var(--primary); }
+        .primary-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9em;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .primary-btn:hover { background: var(--primary-dark); }
+
+        /* --- Order Cards --- */
+        .order-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border-left: 4px solid #f39c12;
+        }
+        .order-card[data-status="Pending"] { border-left-color: #f39c12; }
+        .order-card[data-status="Confirmed"] { border-left-color: #3498db; }
+        .order-card[data-status="Packed"] { border-left-color: #9b59b6; }
+        .order-card[data-status="Delivered"] { border-left-color: #2ecc71; }
+        .order-card[data-status="Cancelled"] { border-left-color: #e74c3c; opacity: 0.8; }
+
+        .order-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .order-customer strong { font-size: 1em; display: block; }
+        .order-customer small { color: var(--muted); font-size: 0.78em; }
+        .order-total {
+            background: #eafaf1;
+            color: var(--primary-dark);
+            font-weight: 800;
+            font-size: 0.95em;
+            padding: 4px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+        .wizz-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 0.72em;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            margin-left: 5px;
+        }
+        .order-meta { font-size: 0.82em; color: #475569; margin-bottom: 8px; line-height: 1.4; }
+        .order-items {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 0.84em;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+        .order-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .status-select {
+            padding: 7px 9px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.82em;
+            font-weight: 700;
+            background: #fff;
+            flex: 1;
+            min-width: 115px;
+        }
+        .action-btn {
+            border: none;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 0.8em;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .btn-wa { background: #25D366; color: #fff; }
+        .btn-edit { background: #e2e8f0; color: var(--dark); }
+        .btn-del { background: #fdecea; color: var(--accent); }
+
+        /* --- Announcement Editor --- */
+        .announce-card {
+            background: linear-gradient(135deg, #fffbeb, #fef3c7);
+            border: 1px solid #fcd34d;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .announce-card h3 { margin: 0 0 6px; font-size: 0.95em; color: #92400e; }
+        .announce-card small { display: block; color: #b45309; font-size: 0.76em; margin-bottom: 8px; }
+        .announce-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .announce-row input {
+            flex: 1;
+            min-width: 180px;
+            padding: 10px 12px;
+            border: 1px solid #f59e0b;
+            border-radius: 9px;
+            font-size: 0.9em;
+            background: #fff;
+            outline: none;
+        }
+
+        /* --- Product Rows --- */
+        .prod-row {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .prod-main { display: flex; gap: 12px; align-items: center; }
+        .prod-thumb {
+            width: 58px;
+            height: 58px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #eef2f6;
+            flex-shrink: 0;
+        }
+        .prod-row.is-out .prod-thumb { filter: grayscale(90%); opacity: 0.6; }
+        .prod-info { flex: 1; min-width: 0; }
+        .prod-name {
+            font-weight: 700;
+            font-size: 0.95em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 3px;
+        }
+        .prod-prices { font-size: 0.8em; color: var(--muted); }
+        .stock-pill {
+            display: inline-block;
+            font-size: 0.72em;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 99px;
+            margin-top: 4px;
+        }
+        .stock-pill.in { background: #eafaf1; color: var(--primary-dark); }
+        .stock-pill.out { background: #fdecea; color: var(--accent); }
+        .prod-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .prod-actions .action-btn { flex: 1; justify-content: center; padding: 8px 10px; }
+        .btn-stock-in { background: #eafaf1; color: var(--primary-dark); }
+        .btn-stock-out { background: #fff7ed; color: #c2410c; }
+
+        /* --- Modals --- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 3000;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 0;
+        }
+        @media (min-width: 640px) {
+            .modal-overlay { align-items: center; padding: 20px; }
+        }
+        .modal-box {
+            background: var(--card);
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 18px 18px 0 0;
+            padding: 20px;
+        }
+        @media (min-width: 640px) {
+            .modal-box { border-radius: 16px; }
+        }
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        .modal-head h3 { margin: 0; font-size: 1.1em; }
+        .close-x {
+            border: none;
+            background: #f1f5f9;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 1em;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .field { margin-bottom: 12px; }
+        .field label { display: block; font-size: 0.8em; font-weight: 700; color: #475569; margin-bottom: 4px; }
+        .field input, .field textarea, .field select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            font-size: 0.92em;
+            font-family: inherit;
+            outline: none;
+        }
+        .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--primary); }
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        .edit-item-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            padding: 8px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 0.84em;
+        }
+        .edit-item-row .ei-name { flex: 1; min-width: 0; font-weight: 600; }
+        .edit-item-row input { width: 54px; padding: 5px; text-align: center; border: 1px solid var(--border); border-radius: 6px; }
+        .add-item-grid {
+            display: grid;
+            grid-template-columns: 1fr 90px 60px auto;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        @media (max-width: 480px) {
+            .add-item-grid { grid-template-columns: 1fr 1fr; }
+        }
+        .modal-foot { display: flex; gap: 8px; margin-top: 16px; }
+        .modal-foot button { flex: 1; padding: 12px; border-radius: 10px; border: none; font-weight: 700; font-size: 0.95em; cursor: pointer; }
+        .btn-cancel { background: #f1f5f9; color: #475569; }
+        .btn-save { background: var(--primary); color: #fff; }
+        .btn-danger { background: var(--accent); color: #fff; }
+
+        /* --- Empty State & Toast --- */
+        .empty-state {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 32px 16px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.92em;
+        }
+        .toast {
+            position: fixed;
+            top: -90px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #fff;
+            padding: 11px 20px;
+            border-radius: 99px;
+            font-size: 0.88em;
+            font-weight: 700;
+            z-index: 9999;
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.22);
+            transition: top 0.35s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        .toast.show { top: 18px; }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast"></div>
+
+    <!-- PIN Lock Screen -->
+    <div id="pin-overlay" class="pin-overlay">
+        <div class="pin-card">
+            <div class="pin-logo">🔐</div>
+            <h2>Sasreya Foods Admin</h2>
+            <p>Enter your Admin PIN to manage store</p>
+            <input type="password" inputmode="numeric" id="pin-input" class="pin-input" placeholder="••••" maxlength="10" onkeydown="if(event.key==='Enter') unlockAdmin()">
+            <button id="pin-btn" class="pin-btn" onclick="unlockAdmin()">Unlock Dashboard</button>
+            <div id="pin-error" class="pin-error"></div>
+        </div>
+    </div>
+
+    <!-- Sticky Top Bar -->
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="topbar-row">
+                <div class="brand-title">
+                    <div class="brand-dot">SF</div>
+                    <h1>Sasreya Admin</h1>
+                </div>
+                <div class="topbar-actions">
+                    <button class="top-btn" id="sync-btn" onclick="syncDashboard()">↻ Sync</button>
+                    <a class="top-btn store-link" href="index.html">Store →</a>
+                </div>
+            </div>
+            <nav class="tabs">
+                <button class="tab-btn active" id="tab-stats" onclick="switchTab('stats')">📊 Stats</button>
+                <button class="tab-btn" id="tab-orders" onclick="switchTab('orders')">📦 Orders</button>
+                <button class="tab-btn" id="tab-products" onclick="switchTab('products')">🛍️ Products</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- TAB 1: STATISTICS -->
+        <section id="view-stats" class="view active">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Revenue</div>
+                    <div class="kpi-value" id="kpi-revenue">₹0</div>
+                    <div class="kpi-sub">Excl. cancelled</div>
+                </div>
+                <div class="kpi-card blue">
+                    <div class="kpi-label">Total Orders</div>
+                    <div class="kpi-value" id="kpi-orders">0</div>
+                    <div class="kpi-sub" id="kpi-pending">0 pending</div>
+                </div>
+                <div class="kpi-card gold">
+                    <div class="kpi-label">Today's Sales</div>
+                    <div class="kpi-value" id="kpi-today">₹0</div>
+                    <div class="kpi-sub" id="kpi-today-count">0 orders today</div>
+                </div>
+                <div class="kpi-card accent">
+                    <div class="kpi-label">Avg Order Value</div>
+                    <div class="kpi-value" id="kpi-aov">₹0</div>
+                    <div class="kpi-sub">Active orders</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="panel">
+                    <h3>🏆 Top Selling Products</h3>
+                    <div id="chart-products"></div>
+                </div>
+                <div class="panel">
+                    <h3>📌 Order Status Breakdown</h3>
+                    <div id="chart-status"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: ORDERS -->
+        <section id="view-orders" class="view">
+            <div class="toolbar">
+                <input type="text" id="order-search" placeholder="🔍 Search name, phone, item..." oninput="renderOrders()">
+                <select id="order-status-filter" onchange="renderOrders()">
+                    <option value="All">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Packed">Packed</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div id="orders-list"></div>
+        </section>
+
+        <!-- TAB 3: PRODUCTS -->
+        <section id="view-products" class="view">
+            <!-- Announcement Editor -->
+            <div class="announce-card">
+                <h3>📢 Live Announcement Banner</h3>
+                <small>Separate multiple scrolling announcements with <strong>|</strong>. Clear text to hide banner.</small>
+                <div class="announce-row">
+                    <input type="text" id="announce-input" placeholder="e.g., Fresh കപ്പ ഉപ്പേരി price dropped! | Order on WhatsApp ✨">
+                    <button class="primary-btn" id="save-announce-btn" onclick="saveAnnouncement()">Save Banner</button>
+                </div>
+            </div>
+
+            <div class="toolbar">
+                <input type="text" id="product-search" placeholder="🔍 Search products..." oninput="renderProducts()">
+                <button class="primary-btn" onclick="openProductModal()">+ Add Product</button>
+            </div>
+            <div id="products-list"></div>
+        </section>
+    </main>
+
+    <!-- Edit / Add Product Modal -->
+    <div id="product-modal" class="modal-overlay" onclick="if(event.target===this) closeModal('product-modal')">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3 id="prod-modal-title">Add Product</h3>
+                <button class="close-x" onclick="closeModal('product-modal')">✕</button>
+            </div>
+            <input type="hidden" id="pm-row">
+            <div class="field">
+                <label>Product Name</label>
+                <input type="text" id="pm-name" placeholder="e.g., മാങ്ങ അച്ചാർ (Mango Pickle)">
+            </div>
+            <div class="field">
+                <label>Description</label>
+                <textarea id="pm-desc" rows="2" placeholder="Short description..."></textarea>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label>Price per kg (₹)</label>
+                    <input type="number" id="pm-price" min="0" placeholder="e.g., 560">
+                </div>
+                <div class="field">
+                    <label>Stock Status</label>
+                    <select id="pm-stock">
+                        <option value="in">In Stock</option>
+                        <option value="out">Out of Stock</option>
+                    </select>
+                </div>
+            </div>
+            <div class="field">
+                <label>Image URL</label>
+                <input type="text" id="pm-image" placeholder="https://...">
+            </div>
+            <div class="modal-foot">
+                <button class="btn-cancel" onclick="closeModal('product-modal')">Cancel</button>
+                <button class="btn-save" id="pm-save-btn" onclick="saveProduct()">Save Product</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Order Modal -->
+    <div id="order-modal" class="modal-overlay" onclick="if(event.target===this) closeModal('order-modal')">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3>Edit Order</h3>
+                <button class="close-x" onclick="closeModal('order-modal')">✕</button>
+            </div>
+            <input type="hidden" id="om-row">
+            <div class="field-row">
+                <div class="field">
+                    <label>Customer Name</label>
+                    <input type="text" id="om-name">
+                </div>
+                <div class="field">
+                    <label>Phone</label>
+                    <input type="tel" id="om-phone">
+                </div>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label>Place / Delivery</label>
+                    <input type="text" id="om-place">
+                </div>
+                <div class="field">
+                    <label>Status</label>
+                    <select id="om-status">
+                        <option value="Pending">Pending</option>
+                        <option value="Confirmed">Confirmed</option>
+                        <option value="Packed">Packed</option>
+                        <option value="Delivered">Delivered</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Order Items (Auto-recalculates Total)</label>
+                <div id="om-items-list"></div>
+                <div class="add-item-grid">
+                    <select id="om-add-prod"></select>
+                    <select id="om-add-size">
+                        <option value="0.25">250 g</option>
+                        <option value="0.5">500 g</option>
+                        <option value="1">1 kg</option>
+                        <option value="2">2 kg</option>
+                    </select>
+                    <input type="number" id="om-add-qty" value="1" min="1">
+                    <button type="button" class="primary-btn" onclick="addOrderItemInModal()">+ Add</button>
+                </div>
+            </div>
+
+            <div style="text-align:right; font-size:1.15em; font-weight:800; color:var(--primary-dark); margin:10px 0;">
+                Updated Total: ₹<span id="om-total">0</span>
+            </div>
+
+            <div class="modal-foot">
+                <button class="btn-cancel" onclick="closeModal('order-modal')">Cancel</button>
+                <button class="btn-save" id="om-save-btn" onclick="saveOrderEdit()">Save Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Delete Modal -->
+    <div id="confirm-modal" class="modal-overlay" onclick="if(event.target===this) closeModal('confirm-modal')">
+        <div class="modal-box" style="max-width:360px;">
+            <div class="modal-head">
+                <h3 id="confirm-title">Confirm Delete</h3>
+                <button class="close-x" onclick="closeModal('confirm-modal')">✕</button>
+            </div>
+            <p id="confirm-msg" style="margin:0 0 14px; color:#475569; font-size:0.92em;"></p>
+            <div class="modal-foot">
+                <button class="btn-cancel" onclick="closeModal('confirm-modal')">Cancel</button>
+                <button class="btn-danger" id="confirm-ok-btn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= CONFIGURATION =================
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzxn3VoVcm75DuFdE5mRAH2Zg_OdsY98vG4vkw_-Kf7zsIwUfZSNUsIGajIs5e6EeuwJA/exec';
+        // =================================================
+
+        const STATUS_LIST = ['Pending', 'Confirmed', 'Packed', 'Delivered', 'Cancelled'];
+        const STATUS_COLORS = {
+            Pending: '#f39c12',
+            Confirmed: '#3498db',
+            Packed: '#9b59b6',
+            Delivered: '#2ecc71',
+            Cancelled: '#e74c3c'
+        };
+
+        let adminPin = sessionStorage.getItem('sasreya_admin_pin') || '';
+        let allProducts = [];
+        let announcementRow = null;
+        let allOrders = [];
+        let editingOrderItems = [];
+        let toastTimer = null;
+
+        // Auto-unlock if PIN already validated in this browser session
+        window.addEventListener('DOMContentLoaded', () => {
+            if (adminPin) {
+                document.getElementById('pin-input').value = adminPin;
+                unlockAdmin(true);
+            }
+        });
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&')
+                .replace(/</g, '<')
+                .replace(/>/g, '>')
+                .replace(/"/g, '"');
+        }
+
+        // Send JSON with text/plain to avoid CORS preflight on Google Apps Script
+        async function apiCall(payload) {
+            if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.startsWith('PASTE_')) {
+                throw new Error('Paste your Apps Script Web App URL in admin.html');
+            }
+            const res = await fetch(APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ ...payload, pin: adminPin })
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error || 'Request failed');
+            return data;
+        }
+
+        async function unlockAdmin(isAuto = false) {
+            const input = document.getElementById('pin-input');
+            const errEl = document.getElementById('pin-error');
+            const btn = document.getElementById('pin-btn');
+            const entered = input.value.trim();
+
+            if (!entered) {
+                errEl.textContent = 'Please enter your Admin PIN';
+                return;
+            }
+
+            adminPin = entered;
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+            errEl.textContent = '';
+
+            try {
+                const data = await apiCall({ action: 'getDashboard' });
+                sessionStorage.setItem('sasreya_admin_pin', adminPin);
+                document.getElementById('pin-overlay').style.display = 'none';
+                hydrateDashboard(data);
+                if (!isAuto) showToast('Dashboard unlocked');
+            } catch (err) {
+                sessionStorage.removeItem('sasreya_admin_pin');
+                adminPin = '';
+                errEl.textContent = err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Unlock Dashboard';
+            }
+        }
+
+        async function syncDashboard() {
+            const btn = document.getElementById('sync-btn');
+            btn.textContent = '↻ ...';
+            btn.disabled = true;
+            try {
+                const data = await apiCall({ action: 'getDashboard' });
+                hydrateDashboard(data);
+                showToast('Synced with Google Sheets');
+            } catch (err) {
+                showToast(err.message);
+            } finally {
+                btn.textContent = '↻ Sync';
+                btn.disabled = false;
+            }
+        }
+
+        function parseOrder(raw) {
+            const text = raw.rawText || '';
+            const nameMatch = text.match(/(?:👤 )?\*Name:\* (.*?)(?:\r?\n|$)/);
+            const phoneMatch = text.match(/(?:📞 )?\*Phone:\* (.*?)(?:\r?\n|$)/);
+            const placeMatch = text.match(/(?:📍 )?\*Place:\* (.*?)(?:\r?\n|$)/);
+            const totalMatch = text.match(/\*Total Amount: ₹(\d+)\*/);
+
+            const items = [];
+            const itemRegex = /▪ (\d+) x (.*?) \[Size: (.*?)\] = ₹(\d+)/g;
+            let m;
+            while ((m = itemRegex.exec(text)) !== null) {
+                items.push({
+                    qty: parseInt(m[1], 10),
+                    name: m[2].trim(),
+                    sizeLabel: m[3].trim(),
+                    lineTotal: parseInt(m[4], 10)
+                });
+            }
+
+            const phoneRaw = phoneMatch ? phoneMatch[1].trim() : '';
+            const phone10 = phoneRaw.replace(/\D/g, '').slice(-10);
+
+            return {
+                rowNumber: raw.rowNumber,
+                timestamp: raw.timestamp,
+                isoDate: raw.isoDate,
+                rawText: text,
+                status: STATUS_LIST.includes(raw.status) ? raw.status : 'Pending',
+                name: nameMatch ? nameMatch[1].trim() : 'Unknown',
+                phone: phoneRaw,
+                phone10: phone10,
+                place: placeMatch ? placeMatch[1].trim() : '-',
+                total: totalMatch ? parseInt(totalMatch[1], 10) : items.reduce((s, i) => s + i.lineTotal, 0),
+                items: items
+            };
+        }
+
+        function hydrateDashboard(data) {
+            announcementRow = null;
+            allProducts = [];
+
+            (data.products || []).forEach(p => {
+                if (p.name.trim().toUpperCase() === 'ANNOUNCEMENT') {
+                    announcementRow = p;
+                } else {
+                    allProducts.push(p);
+                }
+            });
+
+            document.getElementById('announce-input').value = announcementRow ? announcementRow.description : '';
+            allOrders = (data.orders || []).map(parseOrder);
+
+            renderStats();
+            renderOrders();
+            renderProducts();
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('view-' + tab).classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // ================= STATISTICS =================
+        function renderStats() {
+            const activeOrders = allOrders.filter(o => o.status !== 'Cancelled');
+            const totalRevenue = activeOrders.reduce((sum, o) => sum + o.total, 0);
+            const pendingCount = allOrders.filter(o => o.status === 'Pending').length;
+            const aov = activeOrders.length ? Math.round(totalRevenue / activeOrders.length) : 0;
+
+            // Today's date in YYYY-MM-DD (local)
+            const now = new Date();
+            const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const todayDDMM = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+
+            const todayOrders = activeOrders.filter(o =>
+                o.isoDate === todayISO || (o.timestamp && o.timestamp.startsWith(todayDDMM))
+            );
+            const todaySales = todayOrders.reduce((sum, o) => sum + o.total, 0);
+
+            document.getElementById('kpi-revenue').textContent = '₹' + totalRevenue.toLocaleString('en-IN');
+            document.getElementById('kpi-orders').textContent = allOrders.length;
+            document.getElementById('kpi-pending').textContent = `${pendingCount} pending`;
+            document.getElementById('kpi-today').textContent = '₹' + todaySales.toLocaleString('en-IN');
+            document.getElementById('kpi-today-count').textContent = `${todayOrders.length} orders today`;
+            document.getElementById('kpi-aov').textContent = '₹' + aov.toLocaleString('en-IN');
+
+            // Top Selling Products Bar Chart
+            const prodMap = {};
+            activeOrders.forEach(o => {
+                o.items.forEach(it => {
+                    prodMap[it.name] = (prodMap[it.name] || 0) + it.qty;
+                });
+            });
+            const topProducts = Object.entries(prodMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
+            const maxProd = topProducts.length ? topProducts[0][1] : 1;
+
+            document.getElementById('chart-products').innerHTML = topProducts.length
+                ? topProducts.map(([name, qty]) => `
+                    <div class="bar-row">
+                        <div class="bar-meta">
+                            <span class="bar-name">${escapeHtml(name)}</span>
+                            <span class="bar-count">${qty} sold</span>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill" style="width:${Math.round((qty / maxProd) * 100)}%"></div>
+                        </div>
+                    </div>
+                `).join('')
+                : '<div style="color:#64748b;font-size:0.86em;">No sales data yet.</div>';
+
+            // Order Status Breakdown Bar Chart
+            const totalAll = Math.max(allOrders.length, 1);
+            document.getElementById('chart-status').innerHTML = STATUS_LIST.map(st => {
+                const count = allOrders.filter(o => o.status === st).length;
+                const pct = Math.round((count / totalAll) * 100);
+                return `
+                    <div class="bar-row">
+                        <div class="bar-meta">
+                            <span class="bar-name">${st}</span>
+                            <span class="bar-count">${count} (${pct}%)</span>
+                        </div>
+                        <div class="bar-track">
+                            <div class="bar-fill" style="width:${pct}%; background:${STATUS_COLORS[st]}"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ================= ORDERS =================
+        function renderOrders() {
+            const q = document.getElementById('order-search').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('order-status-filter').value;
+            const listEl = document.getElementById('orders-list');
+
+            const filtered = allOrders.filter(o => {
+                if (statusFilter !== 'All' && o.status !== statusFilter) return false;
+                if (q) {
+                    const haystack = `${o.name} ${o.phone} ${o.place} ${o.items.map(i => i.name).join(' ')}`.toLowerCase();
+                    if (!haystack.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (!filtered.length) {
+                listEl.innerHTML = '<div class="empty-state">No matching orders found.</div>';
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(o => {
+                const isWizz = o.place.toLowerCase().includes('wizzmoni');
+                const itemsHtml = o.items.length
+                    ? o.items.map(it => `• ${it.qty} × ${escapeHtml(it.name)} <span style="color:#64748b;">(${escapeHtml(it.sizeLabel)})</span> — <strong>₹${it.lineTotal}</strong>`).join('<br>')
+                    : '<span style="color:#64748b;">Unparsed order text</span>';
+
+                const waLink = o.phone10.length === 10
+                    ? `https://wa.me/91${o.phone10}?text=${encodeURIComponent(`Hello ${o.name}, update on your Sasreya Foods order (₹${o.total}): Status is now *${o.status}*.`)}`
+                    : '';
+
+                return `
+                    <div class="order-card" data-status="${escapeHtml(o.status)}">
+                        <div class="order-top">
+                            <div class="order-customer">
+                                <strong>${escapeHtml(o.name)}${isWizz ? '<span class="wizz-badge">Wizzmoni</span>' : ''}</strong>
+                                <small>🗓️ ${escapeHtml(o.timestamp)} • Row ${o.rowNumber}</small>
+                            </div>
+                            <span class="order-total">₹${o.total}</span>
+                        </div>
+                        <div class="order-meta">
+                            📞 ${escapeHtml(o.phone)}  |  📍 ${escapeHtml(o.place)}
+                        </div>
+                        <div class="order-items">${itemsHtml}</div>
+                        <div class="order-actions">
+                            <select class="status-select" onchange="quickUpdateStatus(${o.rowNumber}, this.value)">
+                                ${STATUS_LIST.map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                            ${waLink ? `<a class="action-btn btn-wa" href="${waLink}" target="_blank">💬 WhatsApp</a>` : ''}
+                            <button class="action-btn btn-edit" onclick="openOrderModal(${o.rowNumber})">✏️ Edit</button>
+                            <button class="action-btn btn-del" onclick="confirmDelete('order', ${o.rowNumber}, '${escapeHtml(o.name)}')">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function quickUpdateStatus(rowNumber, newStatus) {
+            const target = allOrders.find(o => o.rowNumber === rowNumber);
+            if (!target) return;
+            const prev = target.status;
+            target.status = newStatus;
+            renderOrders();
+            renderStats();
+
+            try {
+                await apiCall({ action: 'updateOrder', rowNumber, status: newStatus });
+                showToast(`Order marked as ${newStatus}`);
+            } catch (err) {
+                target.status = prev;
+                renderOrders();
+                renderStats();
+                showToast(err.message);
+            }
+        }
+
+        function getSizeMultiplier(label) {
+            if (label.includes('250')) return 0.25;
+            if (label.includes('500')) return 0.5;
+            if (label.includes('2 kg')) return 2;
+            return 1;
+        }
+
+        function openOrderModal(rowNumber) {
+            const order = allOrders.find(o => o.rowNumber === rowNumber);
+            if (!order) return;
+
+            document.getElementById('om-row').value = order.rowNumber;
+            document.getElementById('om-name').value = order.name;
+            document.getElementById('om-phone').value = order.phone;
+            document.getElementById('om-place').value = order.place;
+            document.getElementById('om-status').value = order.status;
+
+            editingOrderItems = order.items.map(i => ({ ...i }));
+
+            const prodSelect = document.getElementById('om-add-prod');
+            prodSelect.innerHTML = allProducts.map(p =>
+                `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)} (₹${p.price}/kg)</option>`
+            ).join('');
+
+            renderOrderModalItems();
+            document.getElementById('order-modal').style.display = 'flex';
+        }
+
+        function renderOrderModalItems() {
+            const container = document.getElementById('om-items-list');
+            let total = 0;
+
+            if (!editingOrderItems.length) {
+                container.innerHTML = '<div style="font-size:0.84em;color:#64748b;padding:6px 0;">No items in order. Add one below.</div>';
+            } else {
+                container.innerHTML = editingOrderItems.map((it, idx) => {
+                    const prod = allProducts.find(p => p.name === it.name);
+                    const unitPrice = prod
+                        ? Math.round(prod.price * getSizeMultiplier(it.sizeLabel))
+                        : Math.round((it.lineTotal || 0) / Math.max(it.qty, 1));
+                    const lineTotal = unitPrice * it.qty;
+                    it.lineTotal = lineTotal;
+                    total += lineTotal;
+
+                    return `
+                        <div class="edit-item-row">
+                            <span class="ei-name">${escapeHtml(it.name)} <small style="color:#64748b;">(${escapeHtml(it.sizeLabel)})</small></span>
+                            <input type="number" min="1" value="${it.qty}" onchange="updateModalItemQty(${idx}, this.value)">
+                            <strong style="min-width:48px;text-align:right;">₹${lineTotal}</strong>
+                            <button type="button" class="action-btn btn-del" onclick="removeModalItem(${idx})">✕</button>
+                        </div>
+                    `;
+                }).join('');
+            }
+            document.getElementById('om-total').textContent = total;
+        }
+
+        function updateModalItemQty(idx, val) {
+            editingOrderItems[idx].qty = Math.max(1, parseInt(val, 10) || 1);
+            renderOrderModalItems();
+        }
+
+        function removeModalItem(idx) {
+            editingOrderItems.splice(idx, 1);
+            renderOrderModalItems();
+        }
+
+        function addOrderItemInModal() {
+            const name = document.getElementById('om-add-prod').value;
+            const sizeSel = document.getElementById('om-add-size');
+            const sizeLabel = sizeSel.options[sizeSel.selectedIndex].text;
+            const qty = Math.max(1, parseInt(document.getElementById('om-add-qty').value, 10) || 1);
+            if (!name) return;
+
+            editingOrderItems.push({ name, sizeLabel, qty, lineTotal: 0 });
+            renderOrderModalItems();
+        }
+
+        async function saveOrderEdit() {
+            if (!editingOrderItems.length) {
+                showToast('Order must have at least 1 item');
+                return;
+            }
+            const rowNumber = Number(document.getElementById('om-row').value);
+            const name = document.getElementById('om-name').value.trim();
+            const phone = document.getElementById('om-phone').value.trim();
+            const place = document.getElementById('om-place').value.trim();
+            const status = document.getElementById('om-status').value;
+
+            let newText = `Hello *Sasreya Foods*! 👋\nI would like to place an order. Here are my details:\n\n`;
+            newText += `👤 *Name:* ${name}\n📞 *Phone:* ${phone}\n📍 *Place:* ${place}\n-------------------------------------\n*My Order Items:*\n`;
+
+            let finalTotal = 0;
+            editingOrderItems.forEach(it => {
+                newText += `▪ ${it.qty} x ${it.name} [Size: ${it.sizeLabel}] = ₹${it.lineTotal}\n`;
+                finalTotal += it.lineTotal;
+            });
+            newText += `\n*Total Amount: ₹${finalTotal}*\n\n*© ${new Date().getFullYear()} sasreya.netlify.app*\n`;
+
+            const btn = document.getElementById('om-save-btn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                await apiCall({ action: 'updateOrder', rowNumber, rawText: newText, status });
+                closeModal('order-modal');
+                showToast('Order updated in Google Sheets');
+                await syncDashboard();
+            } catch (err) {
+                showToast(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Order';
+            }
+        }
+
+        // ================= PRODUCTS & ANNOUNCEMENTS =================
+        async function saveAnnouncement() {
+            const text = document.getElementById('announce-input').value.trim();
+            const btn = document.getElementById('save-announce-btn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                await apiCall({
+                    action: 'saveProduct',
+                    rowNumber: announcementRow ? announcementRow.rowNumber : null,
+                    name: 'ANNOUNCEMENT',
+                    description: text,
+                    price: '',
+                    image: '',
+                    stock: 'in'
+                });
+                showToast(text ? 'Live banner updated' : 'Live banner hidden');
+                await syncDashboard();
+            } catch (err) {
+                showToast(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Banner';
+            }
+        }
+
+        function renderProducts() {
+            const q = document.getElementById('product-search').value.trim().toLowerCase();
+            const listEl = document.getElementById('products-list');
+
+            const filtered = allProducts.filter(p =>
+                !q || `${p.name} ${p.description}`.toLowerCase().includes(q)
+            );
+
+            if (!filtered.length) {
+                listEl.innerHTML = '<div class="empty-state">No products found.</div>';
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(p => {
+                const isOut = p.stock === 'out';
+                const p250 = Math.round(p.price * 0.25);
+                return `
+                    <div class="prod-row ${isOut ? 'is-out' : ''}">
+                        <div class="prod-main">
+                            <img class="prod-thumb" src="${escapeHtml(p.image)}" alt="" onerror="this.style.visibility='hidden'">
+                            <div class="prod-info">
+                                <div class="prod-name">${escapeHtml(p.name)}</div>
+                                <div class="prod-prices">₹${p.price}/kg  •  250g: ₹${p250}</div>
+                                <span class="stock-pill ${isOut ? 'out' : 'in'}">${isOut ? 'Out of Stock' : 'In Stock'}</span>
+                            </div>
+                        </div>
+                        <div class="prod-actions">
+                            <button class="action-btn ${isOut ? 'btn-stock-in' : 'btn-stock-out'}" onclick="toggleStock(${p.rowNumber}, '${isOut ? 'in' : 'out'}')">
+                                ${isOut ? '✅ Mark In Stock' : '⛔ Mark Out'}
+                            </button>
+                            <button class="action-btn btn-edit" onclick="openProductModal(${p.rowNumber})">✏️ Edit</button>
+                            <button class="action-btn btn-del" onclick="confirmDelete('product', ${p.rowNumber}, '${escapeHtml(p.name)}')">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function toggleStock(rowNumber, nextStock) {
+            const prod = allProducts.find(p => p.rowNumber === rowNumber);
+            if (!prod) return;
+            const prev = prod.stock;
+            prod.stock = nextStock;
+            renderProducts();
+
+            try {
+                await apiCall({ action: 'toggleStock', rowNumber, stock: nextStock });
+                showToast(nextStock === 'out' ? 'Marked Out of Stock' : 'Marked In Stock');
+            } catch (err) {
+                prod.stock = prev;
+                renderProducts();
+                showToast(err.message);
+            }
+        }
+
+        function openProductModal(rowNumber = null) {
+            const isEdit = rowNumber !== null;
+            const prod = isEdit ? allProducts.find(p => p.rowNumber === rowNumber) : null;
+
+            document.getElementById('prod-modal-title').textContent = isEdit ? 'Edit Product' : 'Add Product';
+            document.getElementById('pm-row').value = prod ? prod.rowNumber : '';
+            document.getElementById('pm-name').value = prod ? prod.name : '';
+            document.getElementById('pm-desc').value = prod ? prod.description : '';
+            document.getElementById('pm-price').value = prod ? prod.price : '';
+            document.getElementById('pm-image').value = prod ? prod.image : '';
+            document.getElementById('pm-stock').value = prod ? prod.stock : 'in';
+
+            document.getElementById('product-modal').style.display = 'flex';
+        }
+
+        async function saveProduct() {
+            const name = document.getElementById('pm-name').value.trim();
+            const price = document.getElementById('pm-price').value;
+            if (!name || price === '') {
+                showToast('Name and Price/kg are required');
+                return;
+            }
+
+            const btn = document.getElementById('pm-save-btn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                await apiCall({
+                    action: 'saveProduct',
+                    rowNumber: document.getElementById('pm-row').value || null,
+                    name: name,
+                    description: document.getElementById('pm-desc').value.trim(),
+                    price: Number(price),
+                    image: document.getElementById('pm-image').value.trim(),
+                    stock: document.getElementById('pm-stock').value
+                });
+                closeModal('product-modal');
+                showToast('Product saved');
+                await syncDashboard();
+            } catch (err) {
+                showToast(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Product';
+            }
+        }
+
+        // ================= DELETE CONFIRMATION =================
+        function confirmDelete(type, rowNumber, label) {
+            document.getElementById('confirm-title').textContent = type === 'order' ? 'Delete Order?' : 'Delete Product?';
+            document.getElementById('confirm-msg').textContent = `This will permanently remove "${label}" (Row ${rowNumber}) from Google Sheets.`;
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = async () => {
+                okBtn.disabled = true;
+                okBtn.textContent = 'Deleting...';
+                try {
+                    await apiCall({
+                        action: type === 'order' ? 'deleteOrder' : 'deleteProduct',
+                        rowNumber
+                    });
+                    closeModal('confirm-modal');
+                    showToast(`${type === 'order' ? 'Order' : 'Product'} deleted`);
+                    await syncDashboard();
+                } catch (err) {
+                    showToast(err.message);
+                } finally {
+                    okBtn.disabled = false;
+                    okBtn.textContent = 'Delete';
+                }
+            };
+
+            document.getElementById('confirm-modal').style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+    </script>
+</body>
+</html>
